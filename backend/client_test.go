@@ -31,6 +31,66 @@ func testConnection(t *testing.T, server *httptest.Server, extra map[string]any)
 	return map[string]any{"connection": c}
 }
 
+func TestFullURLOverridesFormDefaults(t *testing.T) {
+	const domain = "workspace-demo-cn-hangzhou.cn-hangzhou.log.aliyuncs.com"
+	const prefix = "/prometheus/workspace-demo-cn-hangzhou/aliyun-prom-123"
+	for _, test := range []struct{ address, want string }{
+		{"https://" + domain + prefix, "https://" + domain + ":443" + prefix},
+		{"http://metrics.example/", "http://metrics.example:80"},
+		{"https://[::1]:8443/prom/", "https://[::1]:8443/prom"},
+	} {
+		input := connection{Host: test.address, Port: 9090, Config: config{Scheme: "http", ContextPath: "/"}}
+		client, err := newSession(input, runtimeEndpoint{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		client.close()
+		if client.base != test.want {
+			t.Errorf("base URL = %q, want %q", client.base, test.want)
+		}
+	}
+}
+
+func TestFullURLPreservesPrefixAcrossRequests(t *testing.T) {
+	const prefix = "/prometheus/workspace-demo/aliyun-prom-123"
+	var paths []string
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, req *http.Request) {
+		paths = append(paths, req.URL.RequestURI())
+		fmt.Fprint(writer, `{"status":"success","data":{}}`)
+	}))
+	defer server.Close()
+	plugin := newPlugin()
+	input := request{Connection: connection{ID: "demo", Host: server.URL + prefix + "/", Port: 9090}}
+	for _, method := range []string{"connection/test", "connection/connect"} {
+		if _, err := invoke(plugin, method, input); err != nil {
+			t.Fatalf("%s: %v", method, err)
+		}
+	}
+	if _, err := invoke(plugin, "prometheus/query", request{ConnectionID: "demo", Form: queryForm{Query: "up"}}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{prefix + "/api/v1/status/buildinfo", prefix + "/api/v1/status/buildinfo", prefix + "/api/v1/query?query=up"}
+	if !reflect.DeepEqual(paths, want) {
+		t.Fatalf("requests = %v, want %v", paths, want)
+	}
+}
+
+func TestRejectUnsafeConnectionURLs(t *testing.T) {
+	for _, address := range []string{
+		"ftp://metrics.example/prom", "https:///prom", "https://metrics.example:", "https://metrics.example:0", "https://metrics.example:65536",
+		"https://user:secret@metrics.example", "https://metrics.example/prom?token=secret", "https://metrics.example/#secret",
+		"https://metrics.example//other", "https://metrics.example/../private", "https://metrics.example/%2e%2e", "https://metrics.example/%2Fother",
+	} {
+		client, err := newSession(connection{Host: address, Port: 9090}, runtimeEndpoint{})
+		if err == nil {
+			client.close()
+			t.Errorf("accepted %q", address)
+		} else if strings.Contains(err.Error(), "secret") {
+			t.Errorf("credential leaked in error: %v", err)
+		}
+	}
+}
+
 func TestReadRoutesAndBasicAuth(t *testing.T) {
 	seen := []string{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

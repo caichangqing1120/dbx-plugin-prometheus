@@ -36,11 +36,11 @@
         },
         {
           "key": "host",
-          "label": "IP / 域名",
+          "label": "IP / 域名 / 完整 URL",
           "type": "text",
           "binding": "host",
           "required": true,
-          "placeholder": "prometheus.example.com"
+          "placeholder": "prometheus.example.com 或 https://example.com/prometheus"
         },
         {
           "key": "port",

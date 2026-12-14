@@ -43,7 +43,12 @@ Earlier versioned notes, validation receipts, tags and assets remain unchanged.
 
 要求 DBX `0.6.14+`，Host API 版本为 `1`。
 
-创建连接时填写主机、端口、HTTP/HTTPS 协议和可选的反向代理应用路径。Basic Auth 用户名和密码为可选项，但必须同时填写；密码由 DBX 密码字段管理，不会写入插件源码或日志。使用 Basic Auth 时建议启用 HTTPS。
+创建连接时，在「IP / 域名 / 完整 URL」中任选一种填法。
+
+- **完整 URL**。可直接粘贴阿里云 Prometheus 的 HTTP API 地址，例如 `https://workspace-demo-cn-hangzhou.cn-hangzhou.log.aliyuncs.com/prometheus/workspace-demo-cn-hangzhou/aliyun-prom-123`。插件以 URL 中的协议、端口和路径为准，忽略这三个单独的表单字段。未写端口时，HTTPS 使用 `443`，HTTP 使用 `80`。请勿附加 `/api/v1`、账号密码、查询参数或片段。
+- **IP 或域名**。分别填写端口、HTTP/HTTPS 协议和可选的反向代理应用路径。使用 DBX 隧道时建议分开填写，方便宿主识别目标主机和端口。
+
+Basic Auth 用户名和密码为可选项，但必须同时填写。密码由 DBX 密码字段管理，不会写入插件源码或日志。使用 Basic Auth 时建议启用 HTTPS。
 
 如果 DBX 连接配置了 SSH、代理或 HTTP 隧道，插件会使用宿主提供的隧道地址。宿主未提供隧道地址时，插件会直接失败，不会绕过隧道连接原始地址。
 

@@ -81,21 +81,37 @@ const finalLabelLimit = 40
 const discoveredLabelLimit = 32
 
 func newSession(c connection, runtime runtimeEndpoint) (*session, error) {
-	scheme := c.Config.Scheme
+	host := strings.TrimSpace(c.Host)
+	scheme, port, path := c.Config.Scheme, c.Port, c.Config.ContextPath
+	if strings.Contains(host, "://") {
+		endpoint, err := url.Parse(host)
+		if err != nil || endpoint.User != nil || strings.ContainsAny(host, "?#%") || strings.HasSuffix(endpoint.Host, ":") {
+			return nil, errors.New("Prometheus URL 无效，请勿包含账号密码、编码、查询参数或片段")
+		}
+		scheme, host, path = endpoint.Scheme, endpoint.Hostname(), endpoint.Path
+		if endpoint.Port() != "" {
+			port, err = strconv.Atoi(endpoint.Port())
+			if err != nil {
+				return nil, errors.New("URL 端口无效")
+			}
+		} else if scheme == "https" {
+			port = 443
+		} else {
+			port = 80
+		}
+	}
 	if scheme == "" {
 		scheme = "http"
 	}
 	if scheme != "http" && scheme != "https" {
 		return nil, errors.New("只支持 HTTP 或 HTTPS")
 	}
-	host := strings.TrimSpace(c.Host)
 	if host == "" || strings.ContainsAny(host, "/@?#\\% \t\r\n[]") || (strings.Contains(host, ":") && net.ParseIP(host) == nil) {
-		return nil, errors.New("IP / 域名无效，请勿包含协议、端口或路径")
+		return nil, errors.New("请填写 IP、域名或完整的 HTTP/HTTPS URL")
 	}
-	if c.Port < 1 || c.Port > 65535 {
+	if port < 1 || port > 65535 {
 		return nil, errors.New("端口必须为 1 到 65535")
 	}
-	path := c.Config.ContextPath
 	if path == "" {
 		path = "/"
 	}
@@ -110,7 +126,7 @@ func newSession(c connection, runtime runtimeEndpoint) (*session, error) {
 	if (c.Username == "") != (c.Password == "") {
 		return nil, errors.New("Basic Auth 用户名和密码必须同时填写")
 	}
-	base := (&url.URL{Scheme: scheme, Host: net.JoinHostPort(host, strconv.Itoa(c.Port)), Path: strings.TrimRight(path, "/")}).String()
+	base := (&url.URL{Scheme: scheme, Host: net.JoinHostPort(host, strconv.Itoa(port)), Path: strings.TrimRight(path, "/")}).String()
 	transport := &http.Transport{
 		DialContext:         (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
 		TLSClientConfig:     &tls.Config{MinVersion: tls.VersionTLS12},
