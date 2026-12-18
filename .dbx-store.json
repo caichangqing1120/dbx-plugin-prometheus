@@ -8,8 +8,8 @@
     "observability"
   ],
   "permissions": [],
-  "source": "https://github.com/caichangqing1120/dbx-plugin-prometheus/tree/v0.2.2",
+  "source": "https://github.com/caichangqing1120/dbx-plugin-prometheus/tree/v0.2.3",
   "homepage": "https://github.com/caichangqing1120/dbx-plugin-prometheus",
   "license": "MIT",
-  "releaseNotes": "0.2.2 is the first Store update since 0.1.7. It exposes 15 read-only MCP tools over the existing Prometheus API (PromQL instant and range queries, metric/label discovery, targets and service discovery, alerts, rules, and runtime/TSDB/flags/config status) with explicit access declarations, host-bound lifecycle identity and redacted output; manifest permissions remain empty and upgrading grants no access. It also corrects the author release metadata so DBX Store can import the release, and removes the unsupported mcpTools field. UI and service behavior are unchanged. A matching updated DBX Desktop and standalone MCP are required."
+  "releaseNotes": "0.2.3 accepts complete HTTP and HTTPS Prometheus URLs, including Alibaba Cloud endpoints with a workspace and instance path. Connection tests and queries keep the path prefix. HTTPS defaults to port 443 when the URL omits a port."
 }

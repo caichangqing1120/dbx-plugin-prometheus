@@ -1,8 +1,10 @@
 # Prometheus for DBX
 
-Current plugin version: `0.2.2`.
+Current plugin version: `0.2.3`.
 
 Prometheus for DBX 是一个独立、只读的 Prometheus HTTP API 工作台。插件连接单个 Prometheus 服务，提供 PromQL 查询、采集目标、活动告警、规则和运行状态查看能力；不会连接 Alertmanager，也不会修改 Prometheus 配置。
+
+[0.2.3](docs/releases/v0.2.3.md) 支持直接粘贴带工作空间和实例路径的阿里云 Prometheus 地址。详见[连接配置](#连接配置)。
 
 ## 0.2.2 Store Update And CI Provenance
 
@@ -20,8 +22,7 @@ The release also corrects the author metadata envelope and removes the unsupport
 [`v0.2.2`](https://github.com/caichangqing1120/dbx-plugin-prometheus/tree/v0.2.2).
 Clean CI using the official reusable workflow and mandatory full VCS provenance
 verification by the release helper must precede publication and Store resubmission.
-Those gates are pending; these source changes do not establish a successful CI run,
-verified release bytes or Store signing. See [0.2.2 notes](docs/releases/v0.2.2.md).
+See the [0.2.2 release](https://github.com/caichangqing1120/dbx-plugin-prometheus/releases/tag/v0.2.2) and [0.2.2 notes](docs/releases/v0.2.2.md).
 Earlier versioned notes, validation receipts, tags and assets remain unchanged.
 
 ## 版本说明
@@ -91,7 +92,7 @@ npm run build
 go -C backend test -race ./...
 go -C backend vet ./...
 npm run package:all
-go run scripts/verify-package.go dist/io.github.caichangqing1120.prometheus-0.2.2-darwin-arm64.dbxp --handshake
+go run scripts/verify-package.go dist/io.github.caichangqing1120.prometheus-0.2.3-darwin-arm64.dbxp --handshake
 ```
 
 打包脚本会生成 macOS、Windows、Linux 的 ARM64/x64 共六个平台候选包，同时生成 SHA256 校验文件、每个平台的元数据文件和 `dist/release-candidates.json`。

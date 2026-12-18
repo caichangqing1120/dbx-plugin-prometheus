@@ -10,7 +10,7 @@ import (
 )
 
 const pluginID = "io.github.caichangqing1120.prometheus"
-const version = "0.2.2"
+const version = "0.2.3"
 
 type request struct {
 	Connection   connection      `json:"connection"`
